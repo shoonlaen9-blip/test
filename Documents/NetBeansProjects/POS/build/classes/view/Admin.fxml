@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import de.jensd.fx.glyphs.fontawesome.FontAwesomeIcon?>
+<?import javafx.scene.chart.BarChart?>
+<?import javafx.scene.chart.CategoryAxis?>
+<?import javafx.scene.chart.NumberAxis?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.text.Font?>
+
+<AnchorPane id="AnchorPane" prefHeight="560.0" prefWidth="752.0" style="-fx-background-color: #00b0ba;" stylesheets="@../css/style.css" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="controller.AdminController">
+   <children>
+      <Label fx:id="lblAdminName" layoutX="14.0" layoutY="90.0" text="Admin : jimmy" textFill="WHITE">
+         <font>
+            <Font name="System Bold Italic" size="13.0" />
+         </font></Label>
+      <Button fx:id="btnDashbord" layoutX="15.0" layoutY="151.0" mnemonicParsing="false" onAction="#handleDashbordAction" prefHeight="26.0" prefWidth="127.0" style="-fx-background-color: #cdf0ff;" styleClass="round" text="Dashbord" textFill="#022128" />
+      <Button fx:id="btnViewProduct" layoutX="15.0" layoutY="187.0" mnemonicParsing="false" onAction="#handleViewProductAction" prefHeight="27.0" prefWidth="121.0" style="-fx-background-color: #cdf0ff;" styleClass="round" text="View Product" />
+      <Button fx:id="btnNewProduct" layoutX="15.0" layoutY="232.0" mnemonicParsing="false" onAction="#handleNewProductAction" prefHeight="25.0" prefWidth="127.0" style="-fx-background-color: #cdf0ff;" styleClass="round" text="New Product" />
+      <Button fx:id="btnViewSale" layoutX="15.0" layoutY="273.0" mnemonicParsing="false" onAction="#handleViewSaleAction" prefHeight="25.0" prefWidth="127.0" style="-fx-background-color: #cdf0ff;" styleClass="round" text="View Sale" />
+      <Button fx:id="btnCreateAccount" layoutX="15.0" layoutY="316.0" mnemonicParsing="false" onAction="#handleCreateAccountAction" prefHeight="25.0" prefWidth="127.0" style="-fx-background-color: #cdf0ff;" styleClass="round" text="Create Account" />
+      <Button fx:id="btnAccountSetting" layoutX="15.0" layoutY="363.0" mnemonicParsing="false" onAction="#handleAccountSettingAction" prefHeight="35.0" prefWidth="127.0" style="-fx-background-color: #cdf0ff;" styleClass="round" text="Account Setting" />
+      <Button fx:id="btnLogout" layoutX="14.0" layoutY="428.0" mnemonicParsing="false" onAction="#handleLogoutAction" prefHeight="35.0" prefWidth="113.0" style="-fx-background-color: orange;" styleClass="round" stylesheets="@../css/style.css" text="Logout" />
+      <Pane layoutX="123.0" layoutY="24.0" prefHeight="104.0" prefWidth="181.0" style="-fx-background-color: #cdf0ff;" styleClass="round" stylesheets="@../css/style.css">
+         <children>
+            <Label layoutX="39.0" layoutY="24.0" text="Today Sale Amount">
+               <font>
+                  <Font name="System Bold Italic" size="13.0" />
+               </font></Label>
+            <Label fx:id="lblAmonut" layoutX="62.0" layoutY="52.0" prefHeight="17.0" prefWidth="57.0" text="1200000">
+               <font>
+                  <Font name="System Bold Italic" size="13.0" />
+               </font></Label>
+         </children>
+      </Pane>
+      <Pane layoutX="331.0" layoutY="24.0" prefHeight="104.0" prefWidth="181.0" style="-fx-background-color: #cdf0ff;" styleClass="round" stylesheets="@../css/style.css">
+         <children>
+            <Label layoutX="48.0" layoutY="27.0" text="Total Products" textFill="#2f2c2c">
+               <font>
+                  <Font name="System Bold Italic" size="13.0" />
+               </font></Label>
+            <Label fx:id="lbTotalProduct" layoutX="80.0" layoutY="52.0" text="30">
+               <font>
+                  <Font name="System Bold Italic" size="13.0" />
+               </font></Label>
+         </children>
+      </Pane>
+      <Pane layoutX="544.0" layoutY="24.0" prefHeight="104.0" prefWidth="181.0" style="-fx-background-color: #cdf0ff;" styleClass="round" stylesheets="@../css/style.css">
+         <children>
+            <Label layoutX="51.0" layoutY="27.0" text="Trend  Product">
+               <font>
+                  <Font name="System Bold Italic" size="13.0" />
+               </font></Label>
+            <Label fx:id="lblTrendProduct" layoutX="68.0" layoutY="52.0" text="Sample">
+               <font>
+                  <Font name="System Bold Italic" size="13.0" />
+               </font></Label>
+         </children>
+      </Pane>
+      <FontAwesomeIcon glyphName="HOME" layoutX="17.0" layoutY="172.0" size="2em" />
+      <FontAwesomeIcon glyphName="CUBE" layoutX="16.0" layoutY="210.0" size="2em" text="" />
+      <FontAwesomeIcon glyphName="PLUS" layoutX="19.0" layoutY="255.0" size="2em" text="" />
+      <FontAwesomeIcon glyphName="LIST" layoutX="19.0" layoutY="291.0" size="1.5em" />
+      <FontAwesomeIcon glyphName="USER" layoutX="21.0" layoutY="334.0" size="1.5em" />
+      <FontAwesomeIcon glyphName="GEAR" layoutX="19.0" layoutY="386.0" size="1.5em" />
+      <FontAwesomeIcon glyphName="SIGN_OUT" layoutX="27.0" layoutY="452.0" size="1.5em" />
+      <Pane layoutX="-7.0" prefHeight="76.0" prefWidth="121.0" styleClass="posmini" stylesheets="@../css/style.css" />
+      <BarChart fx:id="barchart" layoutX="163.0" layoutY="188.0" prefHeight="297.0" prefWidth="563.0" style="-fx-background-color: #cdf0ff;">
+        <xAxis>
+          <CategoryAxis side="BOTTOM" />
+        </xAxis>
+        <yAxis>
+          <NumberAxis side="LEFT" />
+        </yAxis>
+      </BarChart>
+   </children>
+</AnchorPane>

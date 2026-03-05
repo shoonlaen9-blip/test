@@ -1,0 +1,11 @@
+
+
+
+.poslogo{
+      -fx-background-image: url("../images/poslogo.jpg");
+      -fx-background-size: cover;
+}
+.posmini{
+      -fx-background-image: url("../images/possystem-removebg-preview.png");
+      -fx-background-size: cover;
+}
