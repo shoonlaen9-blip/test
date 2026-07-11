@@ -69,8 +69,9 @@ public class LoginController implements Initializable {
         DatabaseConnection db = new DatabaseConnection();
         try{
             con = db.getConnection();
-        }catch(ClassNotFoundException ex){
-            System.out.println("Connection error");
+        }catch(ClassNotFoundException | SQLException ex){
+            ex.printStackTrace();
+            JOptionPane.showMessageDialog(null, "Unable to connect to the database: " + ex.getMessage());
         }
             
     }    
@@ -83,6 +84,8 @@ public class LoginController implements Initializable {
             JOptionPane.showMessageDialog(null, "Please enter password");
         else if(!rdAdmin.isSelected() && !rdStaff.isSelected())
             JOptionPane.showMessageDialog(null, "Please enter userType");
+        else if(con == null)
+            JOptionPane.showMessageDialog(null, "No database connection available. Please restart the application.");
         else{
             String uname = txtuser.getText();
             String psw = txtpsw.getText();

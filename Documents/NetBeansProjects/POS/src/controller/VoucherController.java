@@ -112,7 +112,12 @@ public class VoucherController implements Initializable {
             return;
         }
         PrinterJob job = PrinterJob.createPrinterJob(printer);
-        if(job != null && job.showPrintDialog(voucherPane.getScene().getWindow()));
+        if(job == null){
+            System.out.println("Unable to create a printer job.");
+            return;
+        }
+        if(!job.showPrintDialog(voucherPane.getScene().getWindow()))
+            return;
         boolean success = job.printPage(voucherPane);
         if(success){
             job.endJob();

@@ -30,6 +30,7 @@ import javafx.scene.chart.BarChart;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Label;
 import javafx.stage.Stage;
+import javax.swing.JOptionPane;
 import model.Sale;
 import pos.POS;
         /*
@@ -91,10 +92,9 @@ public class AdminController implements Initializable {
           }
           barchart.getData().add(series);
           
-      }catch(ClassNotFoundException ex){
-        System.out.println(ex.toString());
-    }   catch (SQLException ex) { 
+      }catch(ClassNotFoundException | SQLException ex){
             Logger.getLogger(AdminController.class.getName()).log(Level.SEVERE, null, ex);
+            JOptionPane.showMessageDialog(null, "Failed to load dashboard data: " + ex.getMessage());
         } 
     }
 
