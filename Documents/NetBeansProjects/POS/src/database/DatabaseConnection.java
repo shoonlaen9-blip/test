@@ -26,5 +26,9 @@ public class DatabaseConnection {
         }
         return con;
     }
-    
+
+    public static Connection connect() throws ClassNotFoundException {
+        return new DatabaseConnection().getConnection();
+    }
+
 }

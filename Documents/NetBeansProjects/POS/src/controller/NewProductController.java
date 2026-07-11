@@ -79,9 +79,8 @@ public class NewProductController implements Initializable {
     @Override
     public void initialize(URL url, ResourceBundle rb) {
 
-          DatabaseConnection db= new DatabaseConnection();
           try{
-          con = db.getConnection();
+          con = DatabaseConnection.connect();
           fetchCategory();
          }catch(ClassNotFoundException ex){
               System.out.println(ex.toString());

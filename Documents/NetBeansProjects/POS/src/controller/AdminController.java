@@ -23,15 +23,12 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.chart.BarChart;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Label;
-import javafx.stage.Stage;
 import model.Sale;
-import pos.POS;
+import util.SceneNavigator;
         /*
  * FXML Controller class
  *
@@ -75,9 +72,8 @@ public class AdminController implements Initializable {
      */
     @Override
     public void initialize(URL url, ResourceBundle rb) {
-        DatabaseConnection db= new DatabaseConnection();
           try{
-          con = db.getConnection();
+          con = DatabaseConnection.connect();
           lblAdminName.setText("Admin:" +LoginController.username);
           lblAmonut.setText(String.valueOf(fetchSaleAmount()));
           lbTotalProduct.setText(String.valueOf(fetchTotalProduct()));
@@ -100,65 +96,37 @@ public class AdminController implements Initializable {
 
     @FXML
     private void handleDashbordAction(ActionEvent event) throws IOException {
-         root = FXMLLoader.load(getClass().getResource(""));
-                Scene scene = new Scene(root);
-                Stage stage= POS.stage;
-                stage.setScene(scene);
-                stage.show();
+         SceneNavigator.navigate("");
     }
 
     @FXML
     private void handleViewProductAction(ActionEvent event) throws IOException {
-         root = FXMLLoader.load(getClass().getResource("/view/ViewProduct.fxml"));
-                Scene scene = new Scene(root);
-                Stage stage= POS.stage;
-                stage.setScene(scene);
-                stage.show();
+         SceneNavigator.navigate("/view/ViewProduct.fxml");
     }
 
     @FXML
     private void handleNewProductAction(ActionEvent event) throws IOException {
-         root = FXMLLoader.load(getClass().getResource("/view/NewProduct.fxml"));
-                Scene scene = new Scene(root);
-                Stage stage= POS.stage;
-                stage.setScene(scene);
-                stage.show();
+         SceneNavigator.navigate("/view/NewProduct.fxml");
     }
 
     @FXML
     private void handleViewSaleAction(ActionEvent event) throws IOException {
-         root = FXMLLoader.load(getClass().getResource("/view/ViewSale.fxml"));
-                Scene scene = new Scene(root);
-                Stage stage= POS.stage;
-                stage.setScene(scene);
-                stage.show();
+         SceneNavigator.navigate("/view/ViewSale.fxml");
     }
 
     @FXML
     private void handleCreateAccountAction(ActionEvent event) throws IOException {
-         root = FXMLLoader.load(getClass().getResource("/view/CreateAccount.fxml"));
-                Scene scene = new Scene(root);
-                Stage stage= POS.stage;
-                stage.setScene(scene);
-                stage.show();
+         SceneNavigator.navigate("/view/CreateAccount.fxml");
     }
 
     @FXML
     private void handleAccountSettingAction(ActionEvent event) throws IOException {
-         root = FXMLLoader.load(getClass().getResource("/view/AccountSetting.fxml"));
-                Scene scene = new Scene(root);
-                Stage stage= POS.stage;
-                stage.setScene(scene);
-                stage.show();
+         SceneNavigator.navigate("/view/AccountSetting.fxml");
     }
 
     @FXML
     private void handleLogoutAction(ActionEvent event) throws IOException {
-         root = FXMLLoader.load(getClass().getResource("/view/Login.fxml"));
-                Scene scene = new Scene(root);
-                Stage stage= POS.stage;
-                stage.setScene(scene);
-                stage.show();
+         SceneNavigator.navigate("/view/Login.fxml");
     }
     
     private int fetchSaleAmount() throws SQLException{
