@@ -4,7 +4,6 @@
  */
 package controller;
 
-import controller.LoginController;
 import database.DatabaseConnection;
 import java.io.IOException;
 import java.net.URL;
@@ -32,6 +31,8 @@ import javafx.scene.control.Label;
 import javafx.stage.Stage;
 import model.Sale;
 import pos.POS;
+import security.AuthSession;
+import security.AuthSession.Role;
         /*
  * FXML Controller class
  *
@@ -75,10 +76,11 @@ public class AdminController implements Initializable {
      */
     @Override
     public void initialize(URL url, ResourceBundle rb) {
+        AuthSession.requireRole(Role.ADMIN);
         DatabaseConnection db= new DatabaseConnection();
           try{
           con = db.getConnection();
-          lblAdminName.setText("Admin:" +LoginController.username);
+          lblAdminName.setText("Admin:" + AuthSession.getUsername());
           lblAmonut.setText(String.valueOf(fetchSaleAmount()));
           lbTotalProduct.setText(String.valueOf(fetchTotalProduct()));
           lblTrendProduct.setText(String.valueOf(fetchTrendProduct()));
@@ -155,6 +157,7 @@ public class AdminController implements Initializable {
     @FXML
     private void handleLogoutAction(ActionEvent event) throws IOException {
          root = FXMLLoader.load(getClass().getResource("/view/Login.fxml"));
+                AuthSession.clear();
                 Scene scene = new Scene(root);
                 Stage stage= POS.stage;
                 stage.setScene(scene);

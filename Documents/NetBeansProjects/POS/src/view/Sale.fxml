@@ -8,6 +8,7 @@
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.layout.Pane?>
 <?import javafx.scene.text.Font?>
@@ -89,12 +90,15 @@
             <Font name="System Bold" size="14.0" />
          </font>
       </Label>
-      <RadioButton layoutX="106.0" layoutY="715.0" mnemonicParsing="false" text="Cash" textFill="#fcf2f2">
+      <RadioButton fx:id="rdCash" layoutX="106.0" layoutY="715.0" mnemonicParsing="false" text="Cash" textFill="#fcf2f2">
          <font>
             <Font name="System Bold" size="13.0" />
          </font>
+         <toggleGroup>
+            <ToggleGroup fx:id="paymentType" />
+         </toggleGroup>
       </RadioButton>
-      <RadioButton layoutX="165.0" layoutY="715.0" mnemonicParsing="false" prefHeight="20.0" prefWidth="66.0" text="Pay" textFill="#ece3e3">
+      <RadioButton fx:id="rdPay" layoutX="165.0" layoutY="715.0" mnemonicParsing="false" prefHeight="20.0" prefWidth="66.0" text="Pay" textFill="#ece3e3" toggleGroup="$paymentType">
          <font>
             <Font name="System Bold" size="14.0" />
          </font>
@@ -132,9 +136,9 @@
             <Font name="System Bold" size="14.0" />
          </font>
       </Label>
-      <TextField fx:id="txtTotal" layoutX="699.0" layoutY="654.0" />
+      <TextField fx:id="txtTotal" editable="false" layoutX="699.0" layoutY="654.0" />
       <TextField fx:id="txtReceive" layoutX="699.0" layoutY="688.0" onKeyPressed="#handleReceiveAction" />
-      <TextField fx:id="txtChange" layoutX="700.0" layoutY="723.0" />
+      <TextField fx:id="txtChange" editable="false" layoutX="700.0" layoutY="723.0" />
       <Pane layoutX="1.0" prefHeight="158.0" prefWidth="164.0" styleClass="posmini" stylesheets="@../css/style.css">
          <children>
             <Pagination fx:id="pagination" layoutX="6.0" layoutY="227.0" prefHeight="467.0" prefWidth="489.0" />

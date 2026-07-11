@@ -24,6 +24,8 @@ import java.util.logging.Logger;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import model.Sale;
+import security.AuthSession;
+import security.AuthSession.Role;
 
 /**
  * FXML Controller class
@@ -78,7 +80,7 @@ public class NewProductController implements Initializable {
 
     @Override
     public void initialize(URL url, ResourceBundle rb) {
-
+          AuthSession.requireRole(Role.ADMIN);
           DatabaseConnection db= new DatabaseConnection();
           try{
           con = db.getConnection();
