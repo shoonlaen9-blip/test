@@ -4,7 +4,6 @@
  */
 package controller;
 import database.DatabaseConnection;
-import java.io.File;
 import java.io.IOException;
 import java.net.URL;
 import java.util.ResourceBundle;
@@ -23,6 +22,8 @@ import java.sql.Statement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXMLLoader;
@@ -42,6 +43,8 @@ import javafx.util.Callback;
 import javax.swing.JOptionPane;
 import model.Product;
 import pos.POS;
+import security.AuthSession;
+import security.AuthSession.Role;
 
 
 /**
@@ -126,15 +129,17 @@ public class SaleController implements Initializable {
     public static int receive;
     public static int change;
     public static String slipno;
+    private final Map<Integer, Integer> availableStock = new HashMap<>();
    //int total=0;
   
    
     @Override
     public void initialize(URL url, ResourceBundle rb) {
+     AuthSession.requireRole(Role.STAFF);
      DatabaseConnection db = new DatabaseConnection();
         try{
           con = db.getConnection();
-          String name=LoginController.username;
+          String name = AuthSession.getUsername();
           lblName.setText(name);
           LocalDate today=LocalDate.now();
           lblDate.setText(today.toString());
@@ -160,6 +165,7 @@ public class SaleController implements Initializable {
     private void handleLogoutAction(ActionEvent event) throws IOException {
          Stage stage=POS.stage;
          Parent root = FXMLLoader.load(getClass().getResource("/view/Login.fxml"));
+         AuthSession.clear();
          Scene scene = new Scene(root);
          stage.setScene(scene);
          stage.show();
@@ -167,34 +173,23 @@ public class SaleController implements Initializable {
 
     @FXML
     private void handleSearchAction(ActionEvent event) throws SQLException {
-        if(txtsearch.getText().isEmpty())
-        JOptionPane.showMessageDialog(null,"Please enter search name");
-        else{
+        String searchName = txtsearch.getText().trim();
+        if (searchName.isEmpty()) {
+            JOptionPane.showMessageDialog(null,"Please enter search name");
+        } else if (searchName.length() > 128) {
+            JOptionPane.showMessageDialog(null, "Search name is too long");
+        } else {
             productList.clear();
-            String sname=txtsearch.getText();
-            String sql="select * from products where product_name like ?";
+            String sql="select * from products where product_name like ? escape '!'";
             pst=con.prepareStatement(sql);
-            pst.setString(1,txtsearch.getText()+"%");
+            pst.setString(1, escapeLike(searchName) + "%");
             rs=pst.executeQuery();
-       while(rs.next()){
-            String img_name=rs.getString("image");
-            File file=new File("C:\\Users\\MITUSER-1\\Documents\\NetBeansProjects\\POS\\src\\images\\"+img_name);
-            Image img=new Image(file.toURI().toString());
-            ImageView img_view=new ImageView(img);
-            img_view.setFitWidth(70);
-            img_view.setFitHeight(70);
-            img_view.setPreserveRatio(true);
-                    
-            
-            
-            productList.add(new Product(rs.getInt("product_id"),rs.getString("category"),rs.getString("product_name"),rs.getString("size"),rs.getInt("stock_qty"),rs.getInt("price"),img_view));
-            
-        } 
+            while(rs.next()){
+                ImageView imageView = createProductImageView(rs.getString("image"));
+                productList.add(new Product(rs.getInt("product_id"),rs.getString("category"),rs.getString("product_name"),rs.getString("size"),rs.getInt("stock_qty"),rs.getInt("price"),imageView));
+            }
             setupPagination();
-            
-            
         }
-        
     }
 
     @FXML
@@ -207,18 +202,52 @@ public class SaleController implements Initializable {
        if(p==null)
            JOptionPane.showMessageDialog(null," Please select item from product view!");
        else{
-           btnPrint.setDisable(false);
+           if (p.getPrice() <= 0 || p.getQty() <= 0) {
+               JOptionPane.showMessageDialog(null, "This product is not available for sale");
+               return;
+           }
            String input = JOptionPane.showInputDialog("enter quantity");
-           int qty=Integer.parseInt(input);
-           int amount = p.getPrice() * Integer.parseInt(input);
-      
-           cartList.add(new Product(p.getName(),p.getSize(),qty,p.getPrice(),amount));
+           if (input == null) {
+               return;
+           }
+           int qty;
+           try {
+               qty = Integer.parseInt(input);
+           } catch (NumberFormatException exception) {
+               JOptionPane.showMessageDialog(null, "Quantity must be a whole number");
+               return;
+           }
+           int quantityAlreadyInCart = quantityInCart(p.getProduct_id());
+           if (qty <= 0 || qty > p.getQty() - quantityAlreadyInCart) {
+               JOptionPane.showMessageDialog(null, "Quantity must be between 1 and available stock");
+               return;
+           }
+           int amount;
+           try {
+               amount = Math.multiplyExact(p.getPrice(), qty);
+           } catch (ArithmeticException exception) {
+               JOptionPane.showMessageDialog(null, "Quantity is too large");
+               return;
+           }
+
+           Product cartProduct = new Product(
+                   p.getProduct_id(), p.getCategory(), p.getName(), p.getSize(),
+                   qty, p.getPrice(), p.getImg());
+           cartProduct.setAmount(amount);
+           availableStock.put(p.getProduct_id(), p.getQty());
+           cartList.add(cartProduct);
+           btnPrint.setDisable(false);
            saleView.setItems(cartList);
-           if(txtTotal.getText().isEmpty())
+           if(txtTotal.getText().isEmpty()) {
               txtTotal.setText(String.valueOf(amount));
-           else{
-              txtTotal.setText(String.valueOf(Integer.parseInt(txtTotal.getText())+ amount));
-               
+           } else {
+               try {
+                   txtTotal.setText(String.valueOf(
+                           Math.addExact(Integer.parseInt(txtTotal.getText()), amount)));
+               } catch (ArithmeticException exception) {
+                   cartList.remove(cartProduct);
+                   JOptionPane.showMessageDialog(null, "Cart total is too large");
+               }
            }
        }
            
@@ -228,33 +257,38 @@ public class SaleController implements Initializable {
 
     @FXML
     private void handlePrintAction(ActionEvent event) {
-        if(!rdCash.isSelected()&& !rdPay.isSelected())
+        if (cartList.isEmpty()) {
+            JOptionPane.showMessageDialog(null, "Please add an item to the cart");
+        } else if(!rdCash.isSelected()&& !rdPay.isSelected()) {
             JOptionPane.showMessageDialog(null, "Please select payment type");
-        else{
+        } else {
             if(rdPay.isSelected()){
+                payment = "pay";
                 txtReceive.setEditable(false);
                 txtReceive.setText(txtTotal.getText());
                 txtChange.setText("0");
-                  btnClear.setDisable(false);
-            }
-            else{
+                btnClear.setDisable(false);
+            } else {
                 txtReceive.setEditable(true);
-               
                 payment="cash";
-                if(txtReceive.getText().isEmpty()) 
+                if(txtReceive.getText().isEmpty()) {
                     JOptionPane.showMessageDialog(null, "Please enter received amount!");
-                else if(Integer.parseInt(txtReceive.getText()) < Integer.parseInt(txtTotal.getText()))
-                    JOptionPane.showMessageDialog(null, "Please enter received amount greater than total amount!");
-                else{
-                    int change_amount = Integer.parseInt(txtReceive.getText())-Integer.parseInt(txtTotal.getText());
-                    txtChange.setText(String.valueOf(change_amount));
-                    btnClear.setDisable(false);
-                    
+                } else {
+                    try {
+                        int receivedAmount = Integer.parseInt(txtReceive.getText());
+                        int totalAmount = Integer.parseInt(txtTotal.getText());
+                        if (receivedAmount < totalAmount) {
+                            JOptionPane.showMessageDialog(
+                                    null, "Please enter received amount greater than total amount!");
+                            return;
+                        }
+                        txtChange.setText(String.valueOf(receivedAmount - totalAmount));
+                        btnClear.setDisable(false);
+                    } catch (NumberFormatException exception) {
+                        JOptionPane.showMessageDialog(null, "Received amount must be a whole number");
+                    }
                 }
-                
             }
-            
-            
         }
     }
 
@@ -271,36 +305,29 @@ public class SaleController implements Initializable {
     }
 
     @FXML
-    private void handleClearAction(ActionEvent event) throws SQLException, IOException, Exception {
-        int cashier_id = LoginController.cashier_id;
-        total=Integer.parseInt(txtTotal.getText());
-        receive=Integer.parseInt(txtReceive.getText());
-        change=Integer.parseInt(txtChange.getText());
-        
-        LocalDate today= LocalDate.now();
-        String sql="insert into sales (user_id,sale_date,payment,total_amount) values(?,?,?,?)";
-        pst = con.prepareStatement(sql);
-        pst.setInt(1, cashier_id);
-        pst.setString(2,String.valueOf(today));
-         pst.setString(3,payment);
-          pst.setInt(4,Integer.parseInt(txtTotal.getText()));
-          pst.executeUpdate();
-          
-          String sql1= " select max(sale_id) as orderid from sales";
-          st=con.createStatement();
-          rs= st.executeQuery(sql1);
-          int order_id =0;
-          if(rs.next())
-           order_id = rs.getInt("orderid");
-          
-          for(Product p: cartList){
-              String sql2 = "insert into sale_detail(order_id,product_id,qty) values(?,?,?)";
-              pst = con.prepareStatement(sql2);
-              pst.setInt(1, order_id);
-              pst.setInt(2, p.getProduct_id());
-              pst.setInt(3, p.getQty());
-              pst.executeUpdate();
-          }
+    private void handleClearAction(ActionEvent event) throws IOException {
+        if (cartList.isEmpty() || payment == null || txtTotal.getText().isEmpty()
+                || txtReceive.getText().isEmpty() || txtChange.getText().isEmpty()) {
+            JOptionPane.showMessageDialog(null, "Complete the payment before saving the sale");
+            return;
+        }
+        try {
+            total = Integer.parseInt(txtTotal.getText());
+            receive = Integer.parseInt(txtReceive.getText());
+            change = Integer.parseInt(txtChange.getText());
+            if (total <= 0 || receive < total || change != receive - total) {
+                JOptionPane.showMessageDialog(null, "Payment amounts are invalid");
+                return;
+            }
+            saveSale(AuthSession.getUserId(), LocalDate.now());
+        } catch (NumberFormatException exception) {
+            JOptionPane.showMessageDialog(null, "Payment amounts must be whole numbers");
+            return;
+        } catch (SQLException exception) {
+            JOptionPane.showMessageDialog(null, "The sale could not be saved");
+            return;
+        }
+
               int yesno = JOptionPane.showConfirmDialog(null,"Take voucher");
               if(yesno ==0){
                   
@@ -310,20 +337,74 @@ public class SaleController implements Initializable {
                 stage.setScene(scene);
                 stage.show();
             }
-              else if(yesno==1){
+              else {
                   cartList.removeAll(cartList);
+                  availableStock.clear();
                   txtTotal.setText("");
                   txtReceive.setText("");
                   txtChange.setText("");
+                  txtReceive.setEditable(true);
                   btnPrint.setDisable(true);
                   btnClear.setDisable(true);
-                  if(rdPay.isScaleShape())
-                      rdPay.setSelected(false);
-                  else
-                      rdCash.setSelected(false);
+                  rdPay.setSelected(false);
+                  rdCash.setSelected(false);
+                  payment = null;
+                  try {
                       initSlipCount();
+                  } catch (Exception exception) {
+                      JOptionPane.showMessageDialog(null, "The next slip number is unavailable");
+                  }
               }
-              
+    }
+
+    private void saveSale(int cashierId, LocalDate saleDate) throws SQLException {
+        boolean originalAutoCommit = con.getAutoCommit();
+        con.setAutoCommit(false);
+        try {
+            int orderId;
+            String saleSql = "insert into sales (user_id,sale_date,payment,total_amount) "
+                    + "values(?,?,?,?)";
+            try (PreparedStatement saleStatement = con.prepareStatement(
+                    saleSql, Statement.RETURN_GENERATED_KEYS)) {
+                saleStatement.setInt(1, cashierId);
+                saleStatement.setString(2, saleDate.toString());
+                saleStatement.setString(3, payment);
+                saleStatement.setInt(4, total);
+                saleStatement.executeUpdate();
+                try (ResultSet generatedKeys = saleStatement.getGeneratedKeys()) {
+                    if (!generatedKeys.next()) {
+                        throw new SQLException("Sale ID was not generated");
+                    }
+                    orderId = generatedKeys.getInt(1);
+                }
+            }
+
+            String stockSql = "update products set stock_qty=stock_qty-? "
+                    + "where product_id=? and stock_qty>=?";
+            String detailSql = "insert into sale_detail(order_id,product_id,qty) values(?,?,?)";
+            try (PreparedStatement stockStatement = con.prepareStatement(stockSql);
+                    PreparedStatement detailStatement = con.prepareStatement(detailSql)) {
+                for (Product product : cartList) {
+                    stockStatement.setInt(1, product.getQty());
+                    stockStatement.setInt(2, product.getProduct_id());
+                    stockStatement.setInt(3, product.getQty());
+                    if (stockStatement.executeUpdate() != 1) {
+                        throw new SQLException("Insufficient product stock");
+                    }
+
+                    detailStatement.setInt(1, orderId);
+                    detailStatement.setInt(2, product.getProduct_id());
+                    detailStatement.setInt(3, product.getQty());
+                    detailStatement.executeUpdate();
+                }
+            }
+            con.commit();
+        } catch (SQLException exception) {
+            con.rollback();
+            throw exception;
+        } finally {
+            con.setAutoCommit(originalAutoCommit);
+        }
     }
     
     public void initSlipCount() throws Exception{
@@ -345,21 +426,30 @@ public class SaleController implements Initializable {
         st=con.createStatement();
         rs=st.executeQuery(sql);
         while(rs.next()){
-            String img_name=rs.getString("image");
-            File file=new File("C:\\Users\\shoon lae nay chi\\Documents\\NetBeansProjects\\POS\\src\\images\\"+img_name);
-            Image img=new Image(file.toURI().toString());
-            ImageView img_view=new ImageView(img);
-            img_view.setFitWidth(70);
-            img_view.setFitHeight(70);
-            img_view.setPreserveRatio(true);
-                    
-            
-            
-            productList.add(new Product(rs.getInt("product_id"),rs.getString("category"),rs.getString("product_name"),rs.getString("size"),rs.getInt("stock_qty"),rs.getInt("price"),img_view));
-            System.out.println(rs.getString("product_name"));
-        } 
+            ImageView imageView = createProductImageView(rs.getString("image"));
+            productList.add(new Product(rs.getInt("product_id"),rs.getString("category"),rs.getString("product_name"),rs.getString("size"),rs.getInt("stock_qty"),rs.getInt("price"),imageView));
+        }
           setupPagination();
-       
+    }
+
+    private static String escapeLike(String value) {
+        return value.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+    }
+
+    private ImageView createProductImageView(String imageName) {
+        ImageView imageView = new ImageView();
+        if (imageName == null || imageName.isBlank() || imageName.contains("/")
+                || imageName.contains("\\") || imageName.contains("..")) {
+            return imageView;
+        }
+        URL imageResource = getClass().getResource("/images/" + imageName);
+        if (imageResource != null) {
+            imageView.setImage(new Image(imageResource.toExternalForm()));
+        }
+        imageView.setFitWidth(70);
+        imageView.setFitHeight(70);
+        imageView.setPreserveRatio(true);
+        return imageView;
     }
       public void initcolumn(){
           colpid.setCellValueFactory(new PropertyValueFactory("product_id"));
@@ -413,18 +503,31 @@ public class SaleController implements Initializable {
                   
                   btnInc.setOnAction(e->{
                      Product p = getTableView().getItems().get(getIndex());
+                     Integer stock = availableStock.get(p.getProduct_id());
+                     if (stock == null || quantityInCart(p.getProduct_id()) >= stock) {
+                         JOptionPane.showMessageDialog(null, "No more stock is available");
+                         return;
+                     }
                      p.setQty(p.getQty()+1);
-                     p.setAmount(p.getPrice()* p.getQty());
+                     try {
+                         p.setAmount(Math.multiplyExact(p.getPrice(), p.getQty()));
+                     } catch (ArithmeticException exception) {
+                         p.setQty(p.getQty() - 1);
+                         JOptionPane.showMessageDialog(null, "Cart total is too large");
+                         return;
+                     }
                      lblQty.setText(String.valueOf(p.getQty()));
                      int index = cartList.indexOf(p);
                      cartList.set(index,p );
-                     int total=0;
-                     for(Product pc:cartList){
-                         total+= pc.getAmount();
-                         
+                     try {
+                         txtTotal.setText(String.valueOf(calculateCartTotal()));
+                     } catch (ArithmeticException exception) {
+                         p.setQty(p.getQty() - 1);
+                         p.setAmount(p.getPrice() * p.getQty());
+                         lblQty.setText(String.valueOf(p.getQty()));
+                         cartList.set(index, p);
+                         JOptionPane.showMessageDialog(null, "Cart total is too large");
                      }
-                     txtTotal.setText(String.valueOf(total));
-                     
                   });
                   
               
@@ -437,11 +540,7 @@ public class SaleController implements Initializable {
                      lblQty.setText(String.valueOf(p.getQty()));
                      int index = cartList.indexOf(p);
                      cartList.set(index,p );
-                     int total=0;
-                     for(Product pc:cartList){
-                         total+= pc.getAmount();
-                     }
-                     txtTotal.setText(String.valueOf(total));
+                     txtTotal.setText(String.valueOf(calculateCartTotal()));
                    }
                    
                   });
@@ -464,6 +563,24 @@ public class SaleController implements Initializable {
               
           });
           
+      }
+
+      private int quantityInCart(int productId) {
+          int quantity = 0;
+          for (Product product : cartList) {
+              if (product.getProduct_id() == productId) {
+                  quantity = Math.addExact(quantity, product.getQty());
+              }
+          }
+          return quantity;
+      }
+
+      private int calculateCartTotal() {
+          int cartTotal = 0;
+          for (Product product : cartList) {
+              cartTotal = Math.addExact(cartTotal, product.getAmount());
+          }
+          return cartTotal;
       }
         private void remove(){
                 TableColumn<Product, Void> colSection = new TableColumn<>("Action");
@@ -506,4 +623,3 @@ public class SaleController implements Initializable {
       }
 }
                 
-

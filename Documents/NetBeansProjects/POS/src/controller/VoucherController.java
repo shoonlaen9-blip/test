@@ -4,7 +4,6 @@
  */
 package controller;
 
-import database.DatabaseConnection;
 import java.io.IOException;
 import java.net.URL;
 import java.util.ResourceBundle;
@@ -28,6 +27,8 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Stage;
 import model.Product;
 import pos.POS;
+import security.AuthSession;
+import security.AuthSession.Role;
 
 /**
  * FXML Controller class
@@ -79,11 +80,11 @@ public class VoucherController implements Initializable {
      */
     @Override
     public void initialize(URL url, ResourceBundle rb) {
-      
+            AuthSession.requireRole(Role.STAFF);
             LocalDate today = LocalDate.now();
             lblDate.setText(lblDate.getText()+today.toString());
             lblSlip.setText(lblSlip.getText()+SaleController.slipno);
-            lblCname.setText(lblCname.getText()+LoginController.username);
+            lblCname.setText(lblCname.getText() + AuthSession.getUsername());
             lblTotal.setText(lblTotal.getText()+String.valueOf(SaleController.total));
             lblReceive.setText(lblReceive.getText()+String.valueOf(SaleController.receive));
             lblChange.setText(lblChange.getText()+String.valueOf(SaleController.change));
