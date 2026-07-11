@@ -23,6 +23,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javax.swing.JOptionPane;
 import model.Sale;
 
 /**
@@ -83,10 +84,9 @@ public class NewProductController implements Initializable {
           try{
           con = db.getConnection();
           fetchCategory();
-         }catch(ClassNotFoundException ex){
-              System.out.println(ex.toString());
-}       catch (SQLException ex) {
-           System.out.println(ex.toString());
+         }catch(ClassNotFoundException | SQLException ex){
+              Logger.getLogger(NewProductController.class.getName()).log(Level.SEVERE, null, ex);
+              JOptionPane.showMessageDialog(null, "Failed to load product categories: " + ex.getMessage());
         }
     }    
 

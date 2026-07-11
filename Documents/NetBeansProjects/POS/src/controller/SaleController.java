@@ -149,10 +149,9 @@ public class SaleController implements Initializable {
           
           
           
-      }catch(ClassNotFoundException ex){
-          System.out.println("connection error!");
-      } catch (Exception ex) {
-            System.out.println(ex.toString());
+      }catch(Exception ex){
+            ex.printStackTrace();
+            JOptionPane.showMessageDialog(null, "Failed to initialize the sale screen: " + ex.getMessage());
         }
     }    
 
@@ -207,10 +206,22 @@ public class SaleController implements Initializable {
        if(p==null)
            JOptionPane.showMessageDialog(null," Please select item from product view!");
        else{
-           btnPrint.setDisable(false);
            String input = JOptionPane.showInputDialog("enter quantity");
-           int qty=Integer.parseInt(input);
-           int amount = p.getPrice() * Integer.parseInt(input);
+           if(input == null)
+               return;
+           int qty;
+           try{
+               qty = Integer.parseInt(input.trim());
+           }catch(NumberFormatException ex){
+               JOptionPane.showMessageDialog(null, "Please enter a valid whole number for quantity.");
+               return;
+           }
+           if(qty <= 0){
+               JOptionPane.showMessageDialog(null, "Quantity must be greater than zero.");
+               return;
+           }
+           btnPrint.setDisable(false);
+           int amount = p.getPrice() * qty;
       
            cartList.add(new Product(p.getName(),p.getSize(),qty,p.getPrice(),amount));
            saleView.setItems(cartList);
