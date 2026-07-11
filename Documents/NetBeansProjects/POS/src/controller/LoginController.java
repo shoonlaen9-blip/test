@@ -21,15 +21,10 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import javafx.application.Platform;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.layout.AnchorPane;
-import javafx.stage.Stage;
 import javafx.stage.StageStyle;
-import javax.swing.JOptionPane;
-import pos.POS;
-import static pos.POS.stage;
+import util.Dialogs;
+import util.SceneNavigator;
 
 /**
  * FXML Controller class
@@ -66,9 +61,8 @@ public class LoginController implements Initializable {
   public static int cashier_id;
     @Override
     public void initialize(URL url, ResourceBundle rb) {
-        DatabaseConnection db = new DatabaseConnection();
         try{
-            con = db.getConnection();
+            con = DatabaseConnection.connect();
         }catch(ClassNotFoundException ex){
             System.out.println("Connection error");
         }
@@ -78,11 +72,11 @@ public class LoginController implements Initializable {
     @FXML
     private void handleLoginAction(ActionEvent event) throws SQLException, IOException {
         if(txtuser.getText().isEmpty())
-            JOptionPane.showMessageDialog(null, "Please Enter username");
+            Dialogs.message("Please Enter username");
         else if(txtpsw.getText().isEmpty())
-            JOptionPane.showMessageDialog(null, "Please enter password");
+            Dialogs.message("Please enter password");
         else if(!rdAdmin.isSelected() && !rdStaff.isSelected())
-            JOptionPane.showMessageDialog(null, "Please enter userType");
+            Dialogs.message("Please enter userType");
         else{
             String uname = txtuser.getText();
             String psw = txtpsw.getText();
@@ -98,25 +92,16 @@ public class LoginController implements Initializable {
            pst.setString(2, psw);
            pst.setString(3, usertype);
            rs = pst.executeQuery();
-           Parent root = null;
-           
-           
+
            if(rs.next()){
                username=rs.getString("username");
                if(rdStaff.isSelected())
-              
-               root = FXMLLoader.load(getClass().getResource("/view/Sale.fxml"));
+                   SceneNavigator.navigate("/view/Sale.fxml");
                else
-                   root = FXMLLoader.load(getClass().getResource("/view/Admin.fxml"));
-               Stage stage = POS.stage;
-        
-        Scene scene = new Scene(root);
-        
-        stage.setScene(scene);
-        stage.show();
+                   SceneNavigator.navigate("/view/Admin.fxml");
            }
            else 
-               JOptionPane.showMessageDialog(null, "Invalid user");
+               Dialogs.message("Invalid user");
         }
         
     }

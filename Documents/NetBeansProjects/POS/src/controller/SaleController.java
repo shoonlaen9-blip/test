@@ -4,7 +4,6 @@
  */
 package controller;
 import database.DatabaseConnection;
-import java.io.File;
 import java.io.IOException;
 import java.net.URL;
 import java.util.ResourceBundle;
@@ -25,23 +24,19 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.fxml.FXMLLoader;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.Pagination;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.cell.PropertyValueFactory;
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
-import javafx.stage.Stage;
 import javafx.util.Callback;
-import javax.swing.JOptionPane;
 import model.Product;
-import pos.POS;
+import util.Dialogs;
+import util.ProductImages;
+import util.SceneNavigator;
 
 
 /**
@@ -131,9 +126,8 @@ public class SaleController implements Initializable {
    
     @Override
     public void initialize(URL url, ResourceBundle rb) {
-     DatabaseConnection db = new DatabaseConnection();
         try{
-          con = db.getConnection();
+          con = DatabaseConnection.connect();
           String name=LoginController.username;
           lblName.setText(name);
           LocalDate today=LocalDate.now();
@@ -158,17 +152,13 @@ public class SaleController implements Initializable {
 
     @FXML
     private void handleLogoutAction(ActionEvent event) throws IOException {
-         Stage stage=POS.stage;
-         Parent root = FXMLLoader.load(getClass().getResource("/view/Login.fxml"));
-         Scene scene = new Scene(root);
-         stage.setScene(scene);
-         stage.show();
+         SceneNavigator.navigate("/view/Login.fxml");
     }
 
     @FXML
     private void handleSearchAction(ActionEvent event) throws SQLException {
         if(txtsearch.getText().isEmpty())
-        JOptionPane.showMessageDialog(null,"Please enter search name");
+        Dialogs.message("Please enter search name");
         else{
             productList.clear();
             String sname=txtsearch.getText();
@@ -177,16 +167,7 @@ public class SaleController implements Initializable {
             pst.setString(1,txtsearch.getText()+"%");
             rs=pst.executeQuery();
        while(rs.next()){
-            String img_name=rs.getString("image");
-            File file=new File("C:\\Users\\MITUSER-1\\Documents\\NetBeansProjects\\POS\\src\\images\\"+img_name);
-            Image img=new Image(file.toURI().toString());
-            ImageView img_view=new ImageView(img);
-            img_view.setFitWidth(70);
-            img_view.setFitHeight(70);
-            img_view.setPreserveRatio(true);
-                    
-            
-            
+            ImageView img_view=ProductImages.thumbnail(rs.getString("image"));
             productList.add(new Product(rs.getInt("product_id"),rs.getString("category"),rs.getString("product_name"),rs.getString("size"),rs.getInt("stock_qty"),rs.getInt("price"),img_view));
             
         } 
@@ -205,10 +186,10 @@ public class SaleController implements Initializable {
     private void handleCartAction(ActionEvent event) {
        Product p= productview.getSelectionModel().getSelectedItem();
        if(p==null)
-           JOptionPane.showMessageDialog(null," Please select item from product view!");
+           Dialogs.message(" Please select item from product view!");
        else{
            btnPrint.setDisable(false);
-           String input = JOptionPane.showInputDialog("enter quantity");
+           String input = Dialogs.input("enter quantity");
            int qty=Integer.parseInt(input);
            int amount = p.getPrice() * Integer.parseInt(input);
       
@@ -229,7 +210,7 @@ public class SaleController implements Initializable {
     @FXML
     private void handlePrintAction(ActionEvent event) {
         if(!rdCash.isSelected()&& !rdPay.isSelected())
-            JOptionPane.showMessageDialog(null, "Please select payment type");
+            Dialogs.message("Please select payment type");
         else{
             if(rdPay.isSelected()){
                 txtReceive.setEditable(false);
@@ -242,9 +223,9 @@ public class SaleController implements Initializable {
                
                 payment="cash";
                 if(txtReceive.getText().isEmpty()) 
-                    JOptionPane.showMessageDialog(null, "Please enter received amount!");
+                    Dialogs.message("Please enter received amount!");
                 else if(Integer.parseInt(txtReceive.getText()) < Integer.parseInt(txtTotal.getText()))
-                    JOptionPane.showMessageDialog(null, "Please enter received amount greater than total amount!");
+                    Dialogs.message("Please enter received amount greater than total amount!");
                 else{
                     int change_amount = Integer.parseInt(txtReceive.getText())-Integer.parseInt(txtTotal.getText());
                     txtChange.setText(String.valueOf(change_amount));
@@ -301,14 +282,9 @@ public class SaleController implements Initializable {
               pst.setInt(3, p.getQty());
               pst.executeUpdate();
           }
-              int yesno = JOptionPane.showConfirmDialog(null,"Take voucher");
+              int yesno = Dialogs.confirm("Take voucher");
               if(yesno ==0){
-                  
-                Parent root = FXMLLoader.load(getClass().getResource("/view/Voucher.fxml"));    
-                Scene scene = new Scene(root);
-                Stage stage= POS.stage;
-                stage.setScene(scene);
-                stage.show();
+                SceneNavigator.navigate("/view/Voucher.fxml");
             }
               else if(yesno==1){
                   cartList.removeAll(cartList);
@@ -345,16 +321,7 @@ public class SaleController implements Initializable {
         st=con.createStatement();
         rs=st.executeQuery(sql);
         while(rs.next()){
-            String img_name=rs.getString("image");
-            File file=new File("C:\\Users\\shoon lae nay chi\\Documents\\NetBeansProjects\\POS\\src\\images\\"+img_name);
-            Image img=new Image(file.toURI().toString());
-            ImageView img_view=new ImageView(img);
-            img_view.setFitWidth(70);
-            img_view.setFitHeight(70);
-            img_view.setPreserveRatio(true);
-                    
-            
-            
+            ImageView img_view=ProductImages.thumbnail(rs.getString("image"));
             productList.add(new Product(rs.getInt("product_id"),rs.getString("category"),rs.getString("product_name"),rs.getString("size"),rs.getInt("stock_qty"),rs.getInt("price"),img_view));
             System.out.println(rs.getString("product_name"));
         } 

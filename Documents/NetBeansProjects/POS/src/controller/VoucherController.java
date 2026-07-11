@@ -19,15 +19,11 @@ import javafx.scene.layout.AnchorPane;
 import java.time.LocalDate;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.fxml.FXMLLoader;
 import javafx.print.Printer;
 import javafx.print.PrinterJob;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.cell.PropertyValueFactory;
-import javafx.stage.Stage;
 import model.Product;
-import pos.POS;
+import util.SceneNavigator;
 
 /**
  * FXML Controller class
@@ -96,12 +92,7 @@ public class VoucherController implements Initializable {
 
     @FXML
     private void handleBackAction(ActionEvent event) throws IOException {
-        
-          Parent root = FXMLLoader.load(getClass().getResource("/view/Sale.fxml"));    
-                Scene scene = new Scene(root);
-                Stage stage= POS.stage;
-                stage.setScene(scene);
-                stage.show();
+          SceneNavigator.navigate("/view/Sale.fxml");
     }
 
     @FXML
